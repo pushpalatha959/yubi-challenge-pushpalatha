@@ -1,0 +1,12 @@
+{
+  "valuation_time": "2026-05-15T12:00:00Z",
+  "interpolation": "LOG_LINEAR_DF",
+  "quotes": [
+    {"tenor_years": "0.25", "rate": "0.0430", "instrument_type": "deposit", "frequency": 4, "quote_timestamp": "2026-05-15T11:45:00Z"},
+    {"tenor_years": "0.5", "rate": "0.0445", "instrument_type": "deposit", "frequency": 2, "quote_timestamp": "2026-05-15T11:45:00Z"},
+    {"tenor_years": "1.0", "rate": "0.0470", "instrument_type": "par_bond", "frequency": 2, "quote_timestamp": "2026-05-15T11:50:00Z"},
+    {"tenor_years": "2.0", "rate": "0.0505", "instrument_type": "par_bond", "frequency": 2, "quote_timestamp": "2026-05-15T11:50:00Z"},
+    {"tenor_years": "5.0", "rate": "0.0545", "instrument_type": "par_bond", "frequency": 2, "quote_timestamp": "2026-05-15T11:55:00Z"},
+    {"tenor_years": "10.0", "rate": "0.0580", "instrument_type": "par_bond", "frequency": 2, "quote_timestamp": "2026-05-15T11:55:00Z"}
+  ]
+}

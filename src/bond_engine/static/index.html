@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi High-Precision Bond Pricing Engine</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    header h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .tab-btn {
+      padding: 0.55rem 1rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 1.25rem; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    h2 { font-size: 1rem; margin: 0 0 0.75rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+    .preset-btn {
+      font-size: 0.78rem;
+      padding: 0.3rem 0.6rem;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+    .form-row { display: flex; flex-direction: column; gap: 0.2rem; }
+    .form-row.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    input, select, textarea {
+      padding: 0.45rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .primary-btn {
+      margin-top: 0.85rem;
+      width: 100%;
+      padding: 0.65rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 1rem;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem 0.75rem;
+    }
+    .metric .k { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .metric .v { font-size: 1.05rem; font-weight: 700; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+    .error-box {
+      display: none;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid #fecaca;
+      padding: 0.65rem 0.85rem;
+      border-radius: 6px;
+      margin-bottom: 0.9rem;
+      font-size: 0.88rem;
+    }
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 0.65rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; color: var(--muted); }
+    .table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>High-Precision Bond Pricing Engine</h1>
+    <span>Deterministic Decimal Pricing · Bootstrapped Curves · Synthetic Demand Elasticity</span>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('bond-tab', this)">Bond Pricing &amp; Risk</button>
+      <button class="tab-btn" onclick="showTab('elasticity-tab', this)">Demand Elasticity (Synthetic)</button>
+    </div>
+
+    <section id="bond-tab" class="grid">
+      <div class="card">
+        <h2>Bond Term Sheet</h2>
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="loadPreset('excel')">Excel PRICE Ref</button>
+          <button type="button" class="preset-btn" onclick="loadPreset('icma')">Leap EOM ICMA</button>
+          <button type="button" class="preset-btn" onclick="loadPreset('amort')">Amortizing</button>
+          <button type="button" class="preset-btn" onclick="loadPreset('zero')">Zero-Coupon</button>
+        </div>
+        <form id="bond-form" onsubmit="priceBond(event)">
+          <div class="form-grid">
+            <div class="form-row">
+              <label>Bond ID</label>
+              <input id="bond_id" value="EXCEL-REF" required />
+            </div>
+            <div class="form-row">
+              <label>Pricing Mode</label>
+              <select id="mode" onchange="toggleModeInput()">
+                <option value="ytm">Price from YTM</option>
+                <option value="price">Solve YTM from Clean Price</option>
+                <option value="curve">Sample Zero Curve + Spread</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label id="mode_value_label">Yield to Maturity (decimal)</label>
+              <input id="mode_value" value="0.065" required />
+            </div>
+            <div class="form-row">
+              <label>Face Value</label>
+              <input id="face_value" value="100" required />
+            </div>
+            <div class="form-row">
+              <label>Coupon Rate (decimal)</label>
+              <input id="coupon_rate" value="0.0575" required />
+            </div>
+            <div class="form-row">
+              <label>Frequency</label>
+              <select id="frequency">
+                <option value="2" selected>2 (Semiannual)</option>
+                <option value="1">1 (Annual)</option>
+                <option value="4">4 (Quarterly)</option>
+                <option value="12">12 (Monthly)</option>
+                <option value="0">0 (Zero-Coupon)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Issue Date</label>
+              <input id="issue_date" type="date" value="2007-11-15" required />
+            </div>
+            <div class="form-row">
+              <label>Settlement Date</label>
+              <input id="settlement_date" type="date" value="2008-02-15" required />
+            </div>
+            <div class="form-row">
+              <label>Maturity Date</label>
+              <input id="maturity_date" type="date" value="2017-11-15" required />
+            </div>
+            <div class="form-row">
+              <label>Day Count</label>
+              <select id="day_count">
+                <option value="30/360 US" selected>30/360 US</option>
+                <option value="30E/360">30E/360</option>
+                <option value="ACT/360">ACT/360</option>
+                <option value="ACT/365F">ACT/365F</option>
+                <option value="ACT/ACT ISDA">ACT/ACT ISDA</option>
+                <option value="ACT/ACT ICMA">ACT/ACT ICMA</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Business Day Conv.</label>
+              <select id="business_day_convention">
+                <option value="UNADJUSTED" selected>UNADJUSTED</option>
+                <option value="FOLLOWING">FOLLOWING</option>
+                <option value="MODIFIED_FOLLOWING">MODIFIED_FOLLOWING</option>
+                <option value="PRECEDING">PRECEDING</option>
+                <option value="MODIFIED_PRECEDING">MODIFIED_PRECEDING</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Holiday Calendar</label>
+              <select id="holiday_calendar">
+                <option value="WEEKEND_ONLY" selected>WEEKEND_ONLY</option>
+                <option value="NONE">NONE</option>
+                <option value="US_SIFMA">US_SIFMA</option>
+                <option value="TARGET">TARGET</option>
+                <option value="INDIA_RBI">INDIA_RBI</option>
+              </select>
+            </div>
+            <div class="form-row full">
+              <label>Amortization Schedule (optional, YYYY-MM-DD:amount;...)</label>
+              <input id="amortization" placeholder="e.g. 2025-01-15:40;2026-01-15:60" />
+            </div>
+          </div>
+          <button type="submit" class="primary-btn">Compute Price &amp; Risk</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Valuation, Risk Metrics &amp; Cash Flows</h2>
+        <div id="bond-error" class="error-box"></div>
+        <div class="metrics" id="metrics-grid">
+          <div class="metric"><div class="k">Clean Price</div><div class="v" id="m_clean">-</div></div>
+          <div class="metric"><div class="k">Dirty Price</div><div class="v" id="m_dirty">-</div></div>
+          <div class="metric"><div class="k">Accrued Interest</div><div class="v" id="m_accrued">-</div></div>
+          <div class="metric"><div class="k">Yield (YTM)</div><div class="v" id="m_ytm">-</div></div>
+          <div class="metric"><div class="k">Macaulay Dur.</div><div class="v" id="m_mac">-</div></div>
+          <div class="metric"><div class="k">Modified Dur.</div><div class="v" id="m_mod">-</div></div>
+          <div class="metric"><div class="k">Convexity</div><div class="v" id="m_conv">-</div></div>
+          <div class="metric"><div class="k">DV01</div><div class="v" id="m_dv01">-</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Accrual Start</th>
+                <th>Accrual End</th>
+                <th>Pay Date</th>
+                <th>Principal</th>
+                <th>Coupon</th>
+                <th>Amort/Redemp</th>
+                <th>Total CF</th>
+                <th>DF</th>
+                <th>PV</th>
+              </tr>
+            </thead>
+            <tbody id="cf-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="elasticity-tab" class="grid hidden">
+      <div class="card">
+        <h2>Synthetic Demand Elasticity Config</h2>
+        <div class="notice">
+          <strong>Synthetic Data &amp; Scope Notice:</strong> This panel uses seeded synthetic investor
+          order-book data (<code>SYNTHETIC_SEEDED_DATA</code>). Price elasticity of demand is a
+          commercial order-volume sensitivity metric and is strictly separate from interest-rate
+          duration / DV01.
+        </div>
+        <form onsubmit="runElasticity(event)">
+          <div class="form-grid">
+            <div class="form-row"><label>Random Seed</label><input id="el_seed" type="number" value="42" /></div>
+            <div class="form-row"><label>Observations</label><input id="el_n" type="number" value="200" min="10" max="5000" /></div>
+            <div class="form-row"><label>True Elasticity (&beta;<sub>1</sub>)</label><input id="el_beta" type="number" step="0.05" value="-1.85" /></div>
+            <div class="form-row"><label>Noise Std (&sigma;)</label><input id="el_noise" type="number" step="0.01" value="0.05" /></div>
+            <div class="form-row full"><label>Marginal Funding Cost c (blank = gross revenue only)</label><input id="el_cost" type="number" step="0.5" value="55.0" /></div>
+          </div>
+          <button type="submit" class="primary-btn">Estimate Log-Log Elasticity</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Log-Log OLS Estimates</h2>
+        <div id="el-error" class="error-box"></div>
+        <div class="metrics">
+          <div class="metric"><div class="k">Elasticity (&epsilon;)</div><div class="v" id="e_beta">-</div></div>
+          <div class="metric"><div class="k">95% Conf. Interval</div><div class="v" id="e_ci">-</div></div>
+          <div class="metric"><div class="k">R&sup2;</div><div class="v" id="e_r2">-</div></div>
+          <div class="metric"><div class="k">Std Error</div><div class="v" id="e_se">-</div></div>
+          <div class="metric"><div class="k">Optimal Price P*</div><div class="v" id="e_opt">-</div></div>
+          <div class="metric"><div class="k">Data Label</div><div class="v" id="e_src">-</div></div>
+        </div>
+        <div id="e_reason" class="notice">Run estimation to inspect validity check.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+
+    function toggleModeInput() {
+      const m = document.getElementById('mode').value;
+      const lbl = document.getElementById('mode_value_label');
+      const inp = document.getElementById('mode_value');
+      if (m === 'ytm') { lbl.textContent = 'Yield to Maturity (decimal)'; inp.value = '0.065'; }
+      else if (m === 'price') { lbl.textContent = 'Target Clean Price'; inp.value = '94.63436162'; }
+      else { lbl.textContent = 'Spread over Sample Curve (bps)'; inp.value = '125'; }
+    }
+
+    function loadPreset(name) {
+      if (name === 'excel') {
+        bond_id.value = 'EXCEL-REF'; face_value.value = '100'; coupon_rate.value = '0.0575';
+        frequency.value = '2'; issue_date.value = '2007-11-15'; settlement_date.value = '2008-02-15';
+        maturity_date.value = '2017-11-15'; day_count.value = '30/360 US'; amortization.value = '';
+        mode.value = 'ytm'; toggleModeInput(); mode_value.value = '0.065';
+      } else if (name === 'icma') {
+        bond_id.value = 'UST-LEAP-ICMA'; face_value.value = '1000'; coupon_rate.value = '0.0425';
+        frequency.value = '2'; issue_date.value = '2024-02-29'; settlement_date.value = '2025-05-15';
+        maturity_date.value = '2034-02-28'; day_count.value = 'ACT/ACT ICMA'; amortization.value = '';
+        mode.value = 'ytm'; toggleModeInput(); mode_value.value = '0.046';
+      } else if (name === 'amort') {
+        bond_id.value = 'AMORT-3Y'; face_value.value = '100'; coupon_rate.value = '0.08';
+        frequency.value = '2'; issue_date.value = '2024-01-15'; settlement_date.value = '2024-07-15';
+        maturity_date.value = '2027-01-15'; day_count.value = '30/360 US';
+        amortization.value = '2025-01-15:25;2026-01-15:35;2027-01-15:40';
+        mode.value = 'ytm'; toggleModeInput(); mode_value.value = '0.075';
+      } else {
+        bond_id.value = 'ZERO-5Y'; face_value.value = '100'; coupon_rate.value = '0';
+        frequency.value = '0'; issue_date.value = '2025-01-15'; settlement_date.value = '2025-06-15';
+        maturity_date.value = '2030-01-15'; day_count.value = 'ACT/365F'; amortization.value = '';
+        mode.value = 'ytm'; toggleModeInput(); mode_value.value = '0.052';
+      }
+      priceBond();
+    }
+
+    function parseAmort(text) {
+      const t = text.trim();
+      if (!t) return [];
+      return t.split(';').filter(Boolean).map(p => {
+        const [d, amt] = p.split(':');
+        return { payment_date: d.trim(), principal_amount: amt.trim() };
+      });
+    }
+
+    async function priceBond(ev) {
+      if (ev) ev.preventDefault();
+      const errBox = document.getElementById('bond-error');
+      errBox.style.display = 'none';
+      const bond = {
+        bond_id: bond_id.value,
+        face_value: face_value.value,
+        coupon_rate: coupon_rate.value,
+        frequency: Number(frequency.value),
+        issue_date: issue_date.value,
+        settlement_date: settlement_date.value,
+        maturity_date: maturity_date.value,
+        day_count: day_count.value,
+        business_day_convention: business_day_convention.value,
+        holiday_calendar: holiday_calendar.value,
+        amortization_schedule: parseAmort(amortization.value)
+      };
+
+      const m = mode.value;
+      let url = '/api/v1/price';
+      let payload = { bond };
+      if (m === 'ytm') payload.yield_to_maturity = mode_value.value;
+      else if (m === 'price') payload.clean_price = mode_value.value;
+      else {
+        url = '/api/v1/curve/sample-price';
+        payload = { bond, spread_bps: mode_value.value };
+      }
+
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || JSON.stringify(data));
+        m_clean.textContent = data.clean_price;
+        m_dirty.textContent = data.dirty_price;
+        m_accrued.textContent = data.accrued_interest;
+        m_ytm.textContent = data.yield_to_maturity ?? data.implied_ytm;
+        m_mac.textContent = data.macaulay_duration ?? 'n/a';
+        m_mod.textContent = data.modified_duration ?? 'n/a';
+        m_conv.textContent = data.convexity ?? 'n/a';
+        m_dv01.textContent = data.dv01 ?? 'n/a';
+        const tbody = document.getElementById('cf-body');
+        tbody.innerHTML = '';
+        for (const cf of data.cash_flows) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${cf.period_index}</td><td>${cf.accrual_start}</td><td>${cf.accrual_end}</td>
+            <td>${cf.payment_date}</td><td>${cf.outstanding_principal}</td><td>${cf.coupon_amount}</td>
+            <td>${cf.principal_amount}</td><td>${cf.total_cashflow}</td><td>${cf.discount_factor}</td><td>${cf.present_value}</td>`;
+          tbody.appendChild(tr);
+        }
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = 'block';
+      }
+    }
+
+    async function runElasticity(ev) {
+      if (ev) ev.preventDefault();
+      const errBox = document.getElementById('el-error');
+      errBox.style.display = 'none';
+      const costVal = el_cost.value.trim();
+      const payload = {
+        seed: Number(el_seed.value),
+        n_observations: Number(el_n.value),
+        true_elasticity: Number(el_beta.value),
+        noise_std: Number(el_noise.value),
+        marginal_cost: costVal ? Number(costVal) : null
+      };
+      try {
+        const resp = await fetch('/api/v1/elasticity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await resp.json();
+        if (!resp.ok) throw new Error(d.detail || JSON.stringify(d));
+        e_beta.textContent = d.elasticity.toFixed(4);
+        e_ci.textContent = `[${d.ci_95_low.toFixed(4)}, ${d.ci_95_high.toFixed(4)}]`;
+        e_r2.textContent = d.r_squared.toFixed(4);
+        e_se.textContent = d.standard_error.toFixed(4);
+        e_opt.textContent = d.optimal_price_valid ? d.optimal_price.toFixed(4) : 'Suppressed';
+        e_src.textContent = d.data_source;
+        e_reason.textContent = `${d.optimal_price_reason} | ${d.separation_note}`;
+      } catch (e) {
+        errBox.textContent = e.message;
+        errBox.style.display = 'block';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => priceBond());
+  </script>
+</body>
+</html>

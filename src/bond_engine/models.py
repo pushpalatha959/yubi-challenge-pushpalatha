@@ -255,8 +255,10 @@ def _parse_amortization_cell(cell: str) -> list[dict[str, str]]:
     return items
 
 
-def parse_bonds_csv(csv_text: str) -> list[BondTermSheet]:
-    """Parse and strictly validate one or more BondTermSheets from CSV text."""
+def _parse_csv_rows(
+    csv_text: str, *, allow_yield_column: bool
+) -> list[tuple[BondTermSheet, Decimal | None]]:
+    """Shared strict CSV parser for bond term sheets with optional yield_to_maturity column."""
     reader = csv.DictReader(io.StringIO(csv_text.strip()))
     if reader.fieldnames is None:
         raise ValueError("CSV input is empty or missing header row")
@@ -266,15 +268,19 @@ def parse_bonds_csv(csv_text: str) -> list[BondTermSheet]:
     if missing:
         raise ValueError(f"CSV missing required columns: {sorted(missing)}")
 
-    bonds: list[BondTermSheet] = []
+    results: list[tuple[BondTermSheet, Decimal | None]] = []
     for idx, row in enumerate(reader, start=1):
         payload: dict[str, Any] = {}
+        ytm_val: Decimal | None = None
         for k, v in row.items():
             if k is None:
                 raise ValueError(f"Row {idx}: unexpected extra column")
             key = k.strip()
             val = (v or "").strip()
-            if key == "extra_holidays":
+            if allow_yield_column and key == "yield_to_maturity":
+                if val:
+                    ytm_val = to_decimal(val, "yield_to_maturity")
+            elif key == "extra_holidays":
                 payload[key] = [x.strip() for x in val.split(";") if x.strip()] if val else []
             elif key == "amortization_schedule":
                 payload[key] = _parse_amortization_cell(val)
@@ -290,10 +296,20 @@ def parse_bonds_csv(csv_text: str) -> list[BondTermSheet]:
             elif val != "":
                 payload[key] = val
         try:
-            bonds.append(BondTermSheet.model_validate(payload))
+            results.append((BondTermSheet.model_validate(payload), ytm_val))
         except Exception as exc:
             raise ValueError(f"CSV row {idx} validation error: {exc}") from exc
 
-    if not bonds:
+    if not results:
         raise ValueError("CSV contains no bond rows")
-    return bonds
+    return results
+
+
+def parse_bonds_csv(csv_text: str) -> list[BondTermSheet]:
+    """Parse and strictly validate one or more BondTermSheets from CSV text."""
+    return [bond for bond, _ in _parse_csv_rows(csv_text, allow_yield_column=False)]
+
+
+def parse_bonds_with_yields_csv(csv_text: str) -> list[tuple[BondTermSheet, Decimal | None]]:
+    """Parse BondTermSheets alongside optional yield_to_maturity column from evaluation CSV."""
+    return _parse_csv_rows(csv_text, allow_yield_column=True)
