@@ -103,10 +103,32 @@ def _period_exponents(
 
         if bond.frequency == 0:
             # Zero-coupon bond: use exact year fraction * comp_freq
-            t_years = year_fraction(settle, first.accrual_end, bond.day_count)
+            if bond.day_count == DayCountConvention.ACT_ACT_ICMA:
+                t_years = year_fraction(
+                    settle,
+                    first.accrual_end,
+                    bond.day_count,
+                    ref_start=first.ref_start,
+                    ref_end=first.ref_end,
+                    frequency=comp_freq,
+                    is_front_stub=True,
+                )
+            else:
+                t_years = year_fraction(settle, first.accrual_end, bond.day_count)
             exponents.append(t_years * freq_dec)
             for p in remaining[1:]:
-                t_k = year_fraction(settle, p.accrual_end, bond.day_count)
+                if bond.day_count == DayCountConvention.ACT_ACT_ICMA:
+                    t_k = year_fraction(
+                        settle,
+                        p.accrual_end,
+                        bond.day_count,
+                        ref_start=p.ref_start,
+                        ref_end=p.ref_end,
+                        frequency=comp_freq,
+                        is_front_stub=True,
+                    )
+                else:
+                    t_k = year_fraction(settle, p.accrual_end, bond.day_count)
                 exponents.append(t_k * freq_dec)
             return exponents, comp_freq
 
