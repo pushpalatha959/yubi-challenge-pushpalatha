@@ -6,7 +6,7 @@ import csv
 import io
 import json
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from enum import Enum
 from typing import Any
 
@@ -22,7 +22,9 @@ RATE_QUANT = Decimal("0.00000001")
 
 def round_decimal(value: Decimal, quant: Decimal = MONEY_QUANT) -> Decimal:
     """Round a Decimal deterministically using ROUND_HALF_EVEN."""
-    return value.quantize(quant, rounding=ROUND_HALF_EVEN)
+    with localcontext() as ctx:
+        ctx.prec = 64
+        return value.quantize(quant, rounding=ROUND_HALF_EVEN)
 
 
 def to_decimal(val: Any, field_name: str = "value") -> Decimal:
